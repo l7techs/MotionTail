@@ -90,6 +90,13 @@
     flex-wrap: wrap;
     justify-content: center;
     max-width: 95vw;
+    transition: opacity 0.5s ease, transform 0.5s ease;
+  }
+
+  .controls.fade-out {
+    opacity: 0;
+    transform: translateX(-50%) translateY(20px);
+    pointer-events: none;
   }
 
   .controls button {
@@ -435,6 +442,28 @@ document.getElementById('mirrorBtn').addEventListener('click', function () {
 document.getElementById('showCamBtn').addEventListener('click', function () {
   showCamera = !showCamera;
   this.classList.toggle('active');
+});
+
+// Auto-hide controls on idle
+let hideTimer;
+function showControls() {
+  controls.classList.remove('fade-out');
+  clearTimeout(hideTimer);
+  hideTimer = setTimeout(() => {
+    if (!controls.matches(':hover')) {
+      controls.classList.add('fade-out');
+    }
+  }, 2000);
+}
+
+document.addEventListener('mousemove', showControls);
+document.addEventListener('touchstart', showControls);
+controls.addEventListener('mouseenter', () => {
+  clearTimeout(hideTimer);
+  controls.classList.remove('fade-out');
+});
+controls.addEventListener('mouseleave', () => {
+  hideTimer = setTimeout(() => controls.classList.add('fade-out'), 1500);
 });
 </script>
 </body>
