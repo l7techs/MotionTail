@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motion Trail Art</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #0a0a0a;
+    color: #fff;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    user-select: none;
+  }
+
+  #startScreen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #0a0a2e, #1a0a3e, #0a1a2e);
+    z-index: 100;
+    gap: 24px;
+  }
+
+  #startScreen h1 {
+    font-size: 3rem;
+    background: linear-gradient(90deg, #ff6b6b, #feca57, #48dbfb, #ff9ff3, #ff6b6b);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 3s linear infinite;
+  }
+
+  @keyframes shimmer {
+    to { background-position: 200% center; }
+  }
+
+  #startScreen p {
+    color: #aaa;
+    font-size: 1.1rem;
+    max-width: 400px;
+    text-align: center;
+    line-height: 1.6;
+  }
+
+  #startBtn {
+    padding: 16px 48px;
+    font-size: 1.2rem;
+    border: none;
+    border-radius: 50px;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    margin-top: 12px;
+  }
+
+  #startBtn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 30px rgba(102, 126, 234, 0.4);
+  }
+
+  #mainCanvas {
+    display: block;
+    width: 100vw;
+    height: 100vh;
+    cursor: crosshair;
+  }
+
+  .controls {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    background: rgba(10, 10, 30, 0.8);
+    backdrop-filter: blur(12px);
+    padding: 12px 20px;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    z-index: 10;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 95vw;
+  }
+
+  .controls button {
+    padding: 8px 16px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #fff;
+    cursor: pointer;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  .controls button:hover {
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .controls button.active {
+    background: rgba(102, 126, 234, 0.5);
+    border-color: rgba(102, 126, 234, 0.8);
+  }
+
+  .separator {
+    width: 1px;
+    height: 28px;
+    background: rgba(255, 255, 255, 0.15);
+  }
+
+  .slider-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: #aaa;
+  }
+
+  .slider-group input[type=range] {
+    width: 80px;
+    accent-color: #667eea;
+  }
+
+  #info {
+    position: fixed;
+    top: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(10, 10, 30, 0.7);
+    backdrop-filter: blur(8px);
+    padding: 8px 20px;
+    border-radius: 10px;
+    font-size: 0.85rem;
+    color: #888;
+    z-index: 10;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    text-align: center;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div id="startScreen">
+  <h1>Motion Trail Art</h1>
+  <p>Move in front of your camera to create mesmerizing colorful trails and visual art. The more you move, the more vibrant the art!</p>
+  <button id="startBtn">Start Camera</button>
+</div>
+
+<canvas id="mainCanvas" class="hidden"></canvas>
+
+<div id="info" class="hidden">Move around to create art!</div>
+
+<div class="controls hidden" id="controls">
+  <button id="modeRainbow" class="active" data-mode="rainbow">Rainbow</button>
+  <button id="modeFire" data-mode="fire">Fire</button>
+  <button id="modeOcean" data-mode="ocean">Ocean</button>
+  <button id="modeNeon" data-mode="neon">Neon</button>
+  <button id="modeGalaxy" data-mode="galaxy">Galaxy</button>
+  <div class="separator"></div>
+  <div class="slider-group">
+    <span>Sensitivity</span>
+    <input type="range" id="sensitivity" min="5" max="60" value="25">
+  </div>
+  <div class="slider-group">
+    <span>Trail</span>
+    <input type="range" id="trailLen" min="1" max="20" value="8">
+  </div>
+  <div class="slider-group">
+    <span>Glow</span>
+    <input type="range" id="glowAmt" min="0" max="40" value="15">
+  </div>
+  <div class="separator"></div>
+  <button id="clearBtn">Clear</button>
+  <button id="saveBtn">Save Image</button>
+  <button id="mirrorBtn" class="active">Mirror</button>
+  <button id="showCamBtn">Show Cam</button>
+</div>
+
+<script>
+const startScreen = document.getElementById('startScreen');
+const startBtn = document.getElementById('startBtn');
+const mainCanvas = document.getElementById('mainCanvas');
+const ctx = mainCanvas.getContext('2d');
+const info = document.getElementById('info');
+const controls = document.getElementById('controls');
+
+let video, prevFrame, currentMode = 'rainbow';
+let sensitivity = 25, trailFade = 8, glowAmount = 15;
+let mirrored = true, showCamera = false;
+let hueOffset = 0, frameCount = 0;
+let animId;
+
+// Offscreen canvases
+const offscreen = document.createElement('canvas');
+const offCtx = offscreen.getContext('2d');
+const diffCanvas = document.createElement('canvas');
+const diffCtx = diffCanvas.getContext('2d');
+
+const colorModes = {
+  rainbow: (x, y, w, h, intensity) => {
+    const hue = (hueOffset + (x / w) * 360 + (y / h) * 60) % 360;
+    return `hsla(${hue}, 100%, ${50 + intensity * 20}%, ${0.3 + intensity * 0.7})`;
+  },
+  fire: (x, y, w, h, intensity) => {
+    const hue = 10 + intensity * 40;
+    return `hsla(${hue}, 100%, ${40 + intensity * 40}%, ${0.4 + intensity * 0.6})`;
+  },
+  ocean: (x, y, w, h, intensity) => {
+    const hue = 180 + Math.sin(hueOffset * 0.01 + x * 0.01) * 40;
+    return `hsla(${hue}, 80%, ${30 + intensity * 50}%, ${0.3 + intensity * 0.7})`;
+  },
+  neon: (x, y, w, h, intensity) => {
+    const colors = [
+      [255, 0, 255],
+      [0, 255, 255],
+      [255, 255, 0],
+      [0, 255, 128],
+    ];
+    const idx = Math.floor((hueOffset * 0.02 + x * 0.005) % colors.length);
+    const [r, g, b] = colors[Math.abs(idx) % colors.length];
+    return `rgba(${r}, ${g}, ${b}, ${0.4 + intensity * 0.6})`;
+  },
+  galaxy: (x, y, w, h, intensity) => {
+    const hue = (hueOffset * 0.5 + (x + y) * 0.3) % 360;
+    const sat = 60 + intensity * 40;
+    const light = 20 + intensity * 60;
+    return `hsla(${hue}, ${sat}%, ${light}%, ${0.2 + intensity * 0.8})`;
+  },
+};
+
+function resize() {
+  mainCanvas.width = window.innerWidth;
+  mainCanvas.height = window.innerHeight;
+}
+
+window.addEventListener('resize', resize);
+
+startBtn.addEventListener('click', async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      video: { width: { ideal: 640 }, height: { ideal: 480 }, facingMode: 'user' }
+    });
+
+    video = document.createElement('video');
+    video.srcObject = stream;
+    video.playsInline = true;
+    await video.play();
+
+    // Setup canvases
+    resize();
+    offscreen.width = video.videoWidth;
+    offscreen.height = video.videoHeight;
+    diffCanvas.width = video.videoWidth;
+    diffCanvas.height = video.videoHeight;
+
+    // Fill main canvas black
+    ctx.fillStyle = '#000';
+    ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+
+    startScreen.classList.add('hidden');
+    mainCanvas.classList.remove('hidden');
+    info.classList.remove('hidden');
+    controls.classList.remove('hidden');
+
+    // Hide info after 3s
+    setTimeout(() => info.classList.add('hidden'), 3000);
+
+    loop();
+  } catch (e) {
+    startBtn.textContent = 'Camera access denied. Retry?';
+    console.error(e);
+  }
+});
+
+function loop() {
+  animId = requestAnimationFrame(loop);
+  frameCount++;
+  hueOffset += 0.8;
+
+  const vw = video.videoWidth;
+  const vh = video.videoHeight;
+  if (!vw || !vh) return;
+
+  // Draw current video frame to offscreen
+  offCtx.save();
+  if (mirrored) {
+    offCtx.translate(vw, 0);
+    offCtx.scale(-1, 1);
+  }
+  offCtx.drawImage(video, 0, 0);
+  offCtx.restore();
+
+  const currentFrame = offCtx.getImageData(0, 0, vw, vh);
+
+  if (prevFrame) {
+    const cw = mainCanvas.width;
+    const ch = mainCanvas.height;
+
+    // Fade existing content
+    const fadeFactor = 0.02 + (1 - trailFade / 20) * 0.08;
+    ctx.fillStyle = `rgba(0, 0, 0, ${fadeFactor})`;
+    ctx.fillRect(0, 0, cw, ch);
+
+    // Optionally show camera feed
+    if (showCamera) {
+      ctx.save();
+      ctx.globalAlpha = 0.15;
+      ctx.drawImage(offscreen, 0, 0, cw, ch);
+      ctx.restore();
+    }
+
+    // Detect motion and draw trails
+    const step = 4; // sample every N pixels
+    const curr = currentFrame.data;
+    const prev = prevFrame.data;
+    const threshold = 60 - sensitivity;
+
+    ctx.save();
+    if (glowAmount > 0) {
+      ctx.shadowBlur = glowAmount;
+    }
+
+    for (let y = 0; y < vh; y += step) {
+      for (let x = 0; x < vw; x += step) {
+        const i = (y * vw + x) * 4;
+        const dr = Math.abs(curr[i] - prev[i]);
+        const dg = Math.abs(curr[i + 1] - prev[i + 1]);
+        const db = Math.abs(curr[i + 2] - prev[i + 2]);
+        const diff = (dr + dg + db) / 3;
+
+        if (diff > threshold) {
+          const intensity = Math.min(diff / 80, 1);
+          const sx = (x / vw) * cw;
+          const sy = (y / vh) * ch;
+          const size = 2 + intensity * (step + 2);
+
+          const color = colorModes[currentMode](x, y, vw, vh, intensity);
+          ctx.fillStyle = color;
+          if (glowAmount > 0) ctx.shadowColor = color;
+
+          // Draw various shapes for more interesting art
+          if (currentMode === 'galaxy') {
+            // Stars/dots
+            ctx.beginPath();
+            ctx.arc(sx, sy, size * 0.7, 0, Math.PI * 2);
+            ctx.fill();
+            // Sparkle
+            if (intensity > 0.6 && Math.random() > 0.7) {
+              ctx.fillRect(sx - size, sy - 0.5, size * 2, 1);
+              ctx.fillRect(sx - 0.5, sy - size, 1, size * 2);
+            }
+          } else if (currentMode === 'neon') {
+            // Lines
+            ctx.lineWidth = 1 + intensity * 2;
+            ctx.strokeStyle = color;
+            if (glowAmount > 0) ctx.shadowColor = color;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            ctx.lineTo(sx + (Math.random() - 0.5) * size * 3, sy + (Math.random() - 0.5) * size * 3);
+            ctx.stroke();
+          } else if (currentMode === 'fire') {
+            // Fire particles rise up
+            ctx.beginPath();
+            ctx.arc(sx, sy - intensity * 4, size * 0.8, 0, Math.PI * 2);
+            ctx.fill();
+          } else {
+            // Default: circles
+            ctx.beginPath();
+            ctx.arc(sx, sy, size * 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+    }
+    ctx.restore();
+  }
+
+  prevFrame = currentFrame;
+}
+
+// Mode buttons
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentMode = btn.dataset.mode;
+  });
+});
+
+// Sliders
+document.getElementById('sensitivity').addEventListener('input', e => {
+  sensitivity = +e.target.value;
+});
+document.getElementById('trailLen').addEventListener('input', e => {
+  trailFade = +e.target.value;
+});
+document.getElementById('glowAmt').addEventListener('input', e => {
+  glowAmount = +e.target.value;
+});
+
+// Clear
+document.getElementById('clearBtn').addEventListener('click', () => {
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+});
+
+// Save
+document.getElementById('saveBtn').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.download = `motion-art-${Date.now()}.png`;
+  link.href = mainCanvas.toDataURL('image/png');
+  link.click();
+});
+
+// Mirror toggle
+document.getElementById('mirrorBtn').addEventListener('click', function () {
+  mirrored = !mirrored;
+  this.classList.toggle('active');
+});
+
+// Show camera toggle
+document.getElementById('showCamBtn').addEventListener('click', function () {
+  showCamera = !showCamera;
+  this.classList.toggle('active');
+});
+</script>
+</body>
+</html>
